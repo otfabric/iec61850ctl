@@ -1,5 +1,18 @@
 # iec61850ctl Releases
 
+## v0.14.2
+
+**Date:** 2026-11-29
+**Previous release:** v0.14.1
+
+No command or flag is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.24.0 (was v1.23.1) and go-mms v1.12.0 (was v1.11.1) (go-iec61850 RELEASE.md, v1.24.0; go-mms RELEASE.md, v1.12.0). For `subscribe-report` this means the segments of a report are reassembled per RptID, so interleaved segmented reports of several report control blocks under a glob match are no longer lost, and segments that do not form one report are dropped instead of the first segment being shown as the report.
+
+---
+
 ## v0.14.1
 
 **Date:** 2026-11-16
