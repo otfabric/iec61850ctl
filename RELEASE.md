@@ -1,5 +1,18 @@
 # iec61850ctl Releases
 
+## v0.14.4
+
+**Date:** 2026-11-30
+**Previous release:** v0.14.3
+
+No command or flag is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.25.1 (was v1.25.0) and go-mms v1.14.0 (was v1.13.0) (go-iec61850 RELEASE.md, v1.25.1; go-mms RELEASE.md, v1.14.0). go-iec61850 v1.25.1 has no library code changes. go-mms v1.14.0 adds `ServerOptions.LegacyServiceUnknown`, which reports InitializeJournal and GetDomainAttributes under the `Unknown` metrics and log label as before go-mms v1.13.0; it is off by default and `iec61850ctl serve` neither sets it nor installs metrics, so the tool's behaviour and output are unchanged.
+
+---
+
 ## v0.14.3
 
 **Date:** 2026-11-30
