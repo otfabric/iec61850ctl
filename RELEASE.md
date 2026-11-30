@@ -1,5 +1,18 @@
 # iec61850ctl Releases
 
+## v0.14.5
+
+**Date:** 2026-11-30
+**Previous release:** v0.14.4
+
+No command or flag is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.25.2 (was v1.25.1) (go-iec61850 RELEASE.md, v1.25.2). go-iec61850 v1.25.2 only changes when `rsession.Transport.Stats` counts a frame (`Received` before `Recv` can return it, `Sent` before the write; final values unchanged) and requires go-mms v1.14.0, which iec61850ctl already uses. iec61850ctl does not use `rsession` (R-GOOSE/R-SV): its `goose` and `sv` commands work on Ethernet, so users see no difference in behaviour or output.
+
+---
+
 ## v0.14.4
 
 **Date:** 2026-11-30
