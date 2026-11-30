@@ -1,5 +1,21 @@
 # iec61850ctl Releases
 
+## v0.14.3
+
+**Date:** 2026-11-30
+**Previous release:** v0.14.2
+
+No command or flag is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.25.0 (was v1.24.0) and go-mms v1.13.0 (was v1.12.0) (go-iec61850 RELEASE.md, v1.25.0; go-mms RELEASE.md, v1.13.0). Those releases add server decision points (`Authorize`) and security events; `iec61850ctl serve` sets neither, so it answers every request as before and nothing changes on the wire. What reaches the tool:
+  - `serve`: a control, report control block or lock is no longer left held when a callback ends its goroutine with `runtime.Goexit` (the tool's own control handlers do not); a panicking report buffer or clock on an engine goroutine is recovered instead of ending the process.
+  - The client commands: when a report handler or hook ends its goroutine, the association ends with an error instead of being reported as an orderly close; go-mms's metrics count InitializeJournal and GetDomainAttributes under their own service names instead of `Unknown`. The tool installs no metrics, so its output is unchanged.
+- CI: the release workflow uses the shared `go-binary-release.yml` at v3.9.0 (was v3.8.0), which refuses release notes marked as a draft.
+
+---
+
 ## v0.14.2
 
 **Date:** 2026-11-29
