@@ -1,5 +1,35 @@
 # iec61850ctl Releases
 
+## v0.14.7
+
+**Date:** 2026-12-04
+**Previous release:** v0.14.6
+
+Built on go-iec61850 v1.31.0 (was v1.25.2) and go-mms v1.18.0 (was v1.16.0). No command, flag or output format is added or changed.
+
+### Security
+
+The go-iec61850 releases between v1.25.2 and v1.31.0 fix these advisories in code that `iec61850ctl` runs (go-iec61850 RELEASE.md):
+
+- GHSA-mxrf-8692-6crq (v1.26.0): `SettingGroupHandler` callbacks ran under the setting group control block's lock (`serve`).
+- GHSA-vcjr-h4f7-2x9g (v1.29.0): the report engine ran an application report buffer and its logger under its locks (`serve`).
+- GHSA-9j44-64v2-cc4g, GHSA-654q-h47r-q3mx (v1.29.1): the GOOSE publisher and engine, and the setting group engine, called the transport, `Metrics` and the logger under their locks (`serve`, `goose publish`).
+
+### Changed
+
+Behaviour that comes from the libraries (go-iec61850 RELEASE.md v1.26.0 to v1.31.0, go-mms RELEASE.md v1.17.0 and v1.18.0):
+
+- `subscribe report`: go-iec61850 hands reports to the command through go-mms's bounded report queue (1024 reports) on a goroutine of its own, so reads and writes of the same association are no longer held by report delivery. A report lost in that queue or in the subscription's channel is counted by the library and announced on the next report (`ReportIndication.LostBefore`, `ClientLostBefore`); the command does not print the announcement yet.
+- `goose subscribe`, `sv subscribe`: the library calls the warning for an undecodable frame on a goroutine of its own, through a queue of 64; when frames arrive faster than the warnings are written, the extra warnings are dropped. The command closes the subscriber before it returns, and the close waits for the queued warnings (at most 5 seconds), so, as before, nothing is written after the command's summary.
+- Client commands: the log records the MMS client writes about the IED's PDUs (stderr, `--log-level`) are written by a goroutine of their own (go-mms `ObservationQueue`), so a slow stderr no longer holds the association. When they arrive faster than they are written (1024 queued), or when the connection closes while one is being written, the remaining ones are dropped; go-mms counts them (`ObservationStats.Dropped`).
+- `serve`: `Server.Close` and `Shutdown` no longer wait without a bound for control callbacks or report buffers (go-iec61850 v1.26.0, v1.29.0), and go-mms bounds the wait of its `ListenAndServe` for connection goroutines (`ServeJoinTimeout`, 5 seconds).
+
+### Testing
+
+The test suite passes unchanged on the new versions, including `TestSubscribeWaitsForReceiver` (`pkg/gooseops`, `pkg/svops`): nothing is written after `Subscribe` returns.
+
+---
+
 ## v0.14.6
 
 **Date:** 2026-12-04
