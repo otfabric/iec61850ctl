@@ -1,5 +1,27 @@
 # iec61850ctl Releases
 
+## v0.14.6
+
+**Date:** 2026-12-04
+**Previous release:** v0.14.5
+
+No command or flag is added or changed.
+
+### Security
+
+- **Built on go-mms v1.16.0 (was v1.14.0), which fixes GHSA-ch8g-43r6-prr8 in `iso.Listener`** (go-mms RELEASE.md, v1.15.0 and v1.16.0). `iec61850ctl serve` listens with `iso.Listen`. Before, 64 connections that sent nothing kept every other client from associating until their handshake deadline (10 s). Now:
+  - a connection beyond the listener's 64 handshake places is closed at once;
+  - one IPv4 address, or one IPv6 /64, holds at most 8 of the places;
+  - a handshaken connection gives its place back while it waits to be served.
+
+  Who notices: more than 8 clients handshaking at the same moment from one address (or one IPv6 /64) against `serve`; the ninth is closed at once instead of waiting. `serve` sets no connection authorizer, `tls.Config` callback or security event hook, so the other v1.16.0 changes to the handshake deadline and to `Close` do not change what it does.
+
+### Changed
+
+- go-mms v1.15.0 also bounds `Client.Close` and `Client.Abort` by their context and calls the send-side `RawHook` after the write. The client commands set no `RawHook`, metrics observer or report drop observer, so their behaviour and output are unchanged. go-iec61850 stays at v1.25.2.
+
+---
+
 ## v0.14.5
 
 **Date:** 2026-11-30
