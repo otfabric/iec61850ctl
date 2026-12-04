@@ -55,6 +55,39 @@ The connection lifecycle of MMS, GOOSE and SV is go-mms's and go-iec61850's, and
 | L15 Shutdown | `Running`: `TestStartContextCancelStops`, `cmd` `TestServerStartCommand`; `http.Server`: `TestServeGracefulShutdown`; `Reporter`: `TestReporterRun_KeepAliveCancelled`; GOOSE/SV: `TestSubscribeWaitsForReceiver`, `TestGooseSubscribeAndSniff`, `TestSVSubscribeAndSniff`; no goroutine left: `TestChaos`, `TestChaosSubscribeConnectionLoss`, `TestChaosSilentPeerEachRequest` | `Running` under load |
 | L16 Peer gone | `timeoutConn`: `TestTimeoutConnBoundsSilentPeer`, `cmd` `TestChaosSilentPeerEachRequest`; `Reporter`: `TestReporterRun_StreamClosedByPeer`, `TestReporterRun_KeepAliveDetectsLoss`, `cmd` `TestChaosSubscribeConnectionLoss` | — |
 
+## Callback isolation matrix
+
+CONC-R01 and CONC-R02 as policy 1.8 strengthened them (otfabric/engineering `standards/concurrency.md`, "Application code execution"; CONC-R01 is SHOULD and CONC-R02 MAY for the `cli` profile). The rows C1 to C12 extend L9 to L12 above.
+
+The binary runs no application code: it loads no plugin, hook or script, never sets `Reporter.OnReport`, and its writers are its own stdout and stderr. Application code reaches iec61850ctl only through the exported `pkg/` packages, when another module imports them. Those sites, at the time of policy 1.9 adoption:
+
+| Site | Goroutine | Lock held | What waits for it |
+|---|---|---|---|
+| `Reporter.OnReport` hook and `ReporterConfig.Writer`/`ErrWriter` (`pkg/service/reporter.go:160-163`, `:462-464`) | the reader goroutine of `Reporter.Run` (`:254-258`); calls do not overlap | none | `Reporter.Run`, without a bound (`:272`), also after its context ends |
+| `Transport` and `Output` writers of `gooseops.Subscribe` and `svops.Subscribe`; their `OnDecodeError` writes `Output.Err` on go-iec61850's receive goroutine (`pkg/gooseops/run.go:211-215`, `pkg/svops/run.go:180-182`) | the receive goroutine that `Subscribe` starts (`pkg/gooseops/run.go:234`, `pkg/svops/run.go:202`), and the caller's | none | `Subscribe`, without a bound (`pkg/gooseops/run.go:240-247`, `pkg/svops/run.go:208-215`); `TestSubscribeWaitsForReceiver` pins the wait |
+| `Transport` and `Output` of `gooseops.Sniff`, `svops.Sniff` | the caller's (`pkg/gooseops/run.go:84`, `pkg/svops/run.go:75`) | none | only the caller |
+| `Transport` of `gooseops.Publish` | the publisher goroutine it starts (`pkg/gooseops/run.go:369-370`) | none | nothing: `Publish` cancels it and returns without joining it |
+| `RunConfig.Logger`, `GOOSE`, `SV` of `pkg/stack/server`; the client `Logger` of `pkg/stack/client` | go-iec61850 and go-mms goroutines | the libraries' | the libraries' `Close` and `Shutdown` |
+
+iec61850ctl holds no lock of its own across any of these: its only locks are the `sync.Once` of `Running.Close` and of the reporter's stop, and the results mutex of `discover` (`cmd/discover.go:82`), which guards the result list and the progress lines written to the command's own stdout.
+
+| Row | Covered by | Not covered |
+|---|---|---|
+| C1 A callback blocks indefinitely | — | a hook, writer or `Transport` that blocks keeps `Reporter.Run` and `Subscribe` from returning (see the table) |
+| C2 A callback re-enters its API | — | a hook that calls `Reporter.Run` again |
+| C3 A callback calls another API | n/a: no lock of iec61850ctl is held while application code runs, so there is no lock order to invert | — |
+| C4 A callback calls `Close` | n/a: the types that run application code (`Reporter`, `Subscribe`, `Sniff`, `Publish`) have no `Close`; they end with their context. `Running` runs no application code of its own | — |
+| C5 Every execution reservation is occupied | n/a: iec61850ctl keeps no execution reservation or budget for application code; each run uses one goroutine | — |
+| C6 Timeouts repeat under load | n/a: iec61850ctl puts no timeout on application code and abandons none (see C1), so nothing accumulates | — |
+| C7 A late result | n/a: no callback result is applied: `OnReport` returns nothing and writer errors are ignored | — |
+| C8 An observer blocks or fails during a state change | — | `OnReport` is observational; that a hook that blocks or panics leaves the report count and the subscription consistent is not tested |
+| C9 A store fails | n/a: no persistence callback | — |
+| C10 Panic or `runtime.Goexit` during a mutation | — | a panic in `OnReport` ends the process; a `runtime.Goexit` there is not tested |
+| C11 Shutdown while a callback is abandoned | — | `Reporter.Run` and `Subscribe` wait for the callback instead of abandoning it within a bound; `Publish` returns without accounting for the publisher goroutine |
+| C12 No callback configured | — | no allocation test of the report path with `OnReport` unset |
+
+The open rows are the CONC-R01 gap recorded at the policy 1.9 adoption. What iec61850ctl passes into go-iec61850 and go-mms (the slog logger, the control handlers and file provider of `server start`, the GOOSE/SV transports and `OnDecodeError`) is covered by those libraries' own reviews.
+
 ## Output
 
 - Output that comes from a device, a frame or a file reaches stdout and stderr escaped: `cmd`: `TestPrintableWriter`, `TestDeviceTextEscaped`, `TestGooseSniffTextEscaped`. The bytes of `get file` and the completion scripts pass unchanged: `TestGetFileBytesUnchanged`, `TestCompletionScriptsUnchanged`.
