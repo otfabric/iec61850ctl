@@ -1,5 +1,35 @@
 # iec61850ctl Releases
 
+## v0.17.0
+
+**Date:** 2026-12-06
+**Previous release:** v0.16.0
+
+Built on go-mms v1.25.0 (was v1.24.0), which fixes [GHSA-h5f3-phw8-869q](https://github.com/otfabric/go-mms/security/advisories/GHSA-h5f3-phw8-869q); go-iec61850 stays at v1.34.1. A minor release: `server start` serves one host one association fewer than `--max-connections` (see Breaking). No command, flag or output format is added or changed.
+
+### Security
+
+- GHSA-h5f3-phw8-869q (go-mms v1.25.0): an MMS server did not count connections without a remote address against the per-source share, so one such peer could take every association. `server start` accepts over TCP, where every peer has an address, so it was not exposed; it now runs on the fixed go-mms.
+
+### Breaking
+
+- **`server start`: one host holds fewer associations than `--max-connections`.** Before: one client address could hold every one of the `--max-connections` associations (default 5) up to 8. Now: with `--max-connections` above 1 it holds at most one fewer (go-mms v1.25.0: the per-source share stays below the association bound), so with the default the fifth client from one host is refused with AARE rejected-transient while a client from another address is still served. Who notices: tests and tools that connect `--max-connections` clients from one host at once. Migration: set `--max-connections` to one more than the clients one host connects at once.
+
+### Changed
+
+- go-mms v1.25.0: an MMS `Authorizer` decision waits at most 5 s, a server write whose transport ignores cancellation is abandoned at its bound, and a client whose association ends on its own does not wait for its transport's close. iec61850ctl sets no `Authorizer` and uses go-mms's TCP transport, so no command changes otherwise.
+
+### Documentation
+
+- docs/SERVER.md: `--max-connections` and Limits, the per-source share below the connection bound.
+
+### Testing
+
+- `TestMaxConnections` and `TestServerStartMaxConnections` hold the last connection places with connections that do not associate (`iso.DialTCP`): one host associates `--max-connections` − 1 clients, its next association is refused while it holds no connection place, and a connection beyond `--max-connections` is closed before its association and counted.
+- The test suite passes against go-iec61850 v1.34.1 and go-mms v1.25.0.
+
+---
+
 ## v0.16.0
 
 **Date:** 2026-12-05

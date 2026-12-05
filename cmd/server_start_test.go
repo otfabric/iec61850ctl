@@ -5,18 +5,23 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	iec61850 "github.com/otfabric/go-iec61850"
+	"github.com/otfabric/go-mms"
+	"github.com/otfabric/go-mms/transport/iso"
 
 	"github.com/otfabric/iec61850ctl/pkg/errs"
 	"github.com/otfabric/iec61850ctl/pkg/stack/server"
 )
 
 // TestServerStartMaxConnections: server start --max-connections N serves N
-// clients at once and closes the connection of client N+1.
+// connections at once and closes connection N+1 before its association.
+// The N connections are held without an association: one source (here
+// 127.0.0.1) associates at most N-1 at once (go-mms v1.25.0).
 func TestServerStartMaxConnections(t *testing.T) {
 	const limit = 2
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -51,16 +56,44 @@ func TestServerStartMaxConnections(t *testing.T) {
 		defer dcancel()
 		return iec61850.Dial(dctx, ev.Address, iec61850.DialOptions{})
 	}
-	for i := range limit {
-		c, err := dial()
-		if err != nil {
-			t.Fatalf("client %d of %d: %v", i+1, limit, err)
+	held := make([]mms.Transport, 0, limit)
+	defer func() {
+		for _, h := range held {
+			_ = h.Close()
 		}
-		defer func() { _ = c.Close(ctx) }()
+	}()
+	for i := range limit {
+		hctx, hcancel := context.WithTimeout(ctx, 5*time.Second)
+		h, err := iso.DialTCP(hctx, ev.Address)
+		hcancel()
+		if err != nil {
+			t.Fatalf("connection %d of %d: %v", i+1, limit, err)
+		}
+		held = append(held, h)
 	}
-	if c, err := dial(); err == nil {
+	// Connection N+1 is closed before its association: not refused by it.
+	c, err := dial()
+	if err == nil {
 		_ = c.Close(ctx)
-		t.Fatalf("client %d associated with --max-connections %d", limit+1, limit)
+		t.Fatalf("connection %d associated with --max-connections %d", limit+1, limit)
+	}
+	if _, ok := errors.AsType[*mms.RejectionError](err); ok {
+		t.Fatalf("connection %d: %v, want it closed before its association", limit+1, err)
+	}
+	// Once a connection has closed, the next one associates.
+	_ = held[0].Close()
+	held = held[1:]
+	for wait := time.Millisecond; ; wait = min(2*wait, 100*time.Millisecond) {
+		c, err := dial()
+		if err == nil {
+			_ = c.Close(ctx)
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatalf("no association after a connection closed: %v", err)
+		case <-time.After(wait):
+		}
 	}
 
 	cancel()

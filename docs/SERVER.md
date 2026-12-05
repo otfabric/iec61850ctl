@@ -30,7 +30,7 @@ Stop with Ctrl+C.
 | `--files-dir` | Directory served read-only over MMS file services (`list files`, `get file`); not recursive, delete/rename are denied |
 | `--instance-domain-names` | Name each MMS domain by its LDevice@inst alone (`InteropLD`), as before v0.9.0. Off by default: domains follow IEC 61850-8-1, LDevice@ldName if set, else the IED name followed by the LD inst (`InteropIEDInteropLD`), like other IEC 61850 servers; GoCB, dataset and SVCB references use the same domain. `--values` files keyed by LD inst still apply |
 | `--allow-readonly-fc-writes` | Accept client writes to status and measured values (FC `ST`, `MX`, `SG`, `SR`, `OR`, `EX`). Off by default: IEC 61850-7-2 makes them read-only to clients, and the server answers such a write with object-access-denied. For simulators and test fixtures only |
-| `--max-connections` | MMS connections served at once (default `5`; `0` or less also means 5). A connection beyond it is closed at once, before the association. Before v0.14.0 the flag was not applied and the server served up to 1024 connections |
+| `--max-connections` | MMS connections served at once (default `5`; `0` or less also means 5). A connection beyond it is closed at once, before the association. Above 1, one host associates at most one fewer at once, and at most 8 (see [Limits](#limits)). Before v0.14.0 the flag was not applied and the server served up to 1024 connections |
 | `--ready-json` | After bind, emit one readiness JSON line on **stdout** |
 | `--fixture-id` | Fixture revision string included in the readiness event (e.g. `iec61850-v3`) |
 
@@ -185,7 +185,7 @@ publish` or `sv publish` (see [GOOSE.md](GOOSE.md) and [SV.md](SV.md)).
 - A client write of a non-zero IntgPd below 100 ms to a BRCB, URCB or LCB is answered with object-value-invalid. IntgPd 0 is accepted; the periods in the SCL file are not checked.
 - An SCL file larger than 1 GiB, nested deeper than 1024 elements, with more than 64 type references on one path (DOType, SDO DOType, DAType) or with more than 33,554,432 expanded DO, SDO, DA and BDA instances is refused at start.
 - NumOfSG, LActTm and ResvTms of an SGCB are read-only: a write gets object-access-denied.
-- One client address (an IPv6 client: its /64) holds at most 8 associations at once (go-mms v1.22.0, `MaxAssociationsPerSource`); the next association from that address is refused with AARE rejected-transient. It matters only with `--max-connections` above 8, when more than 8 clients connect from one host: the server is a test IED, and the share stays at go-mms's default.
+- One client address (an IPv6 client: its /64) holds at most 8 associations at once, and with `--max-connections` above 1 always fewer than `--max-connections` (go-mms v1.25.0, `MaxAssociationsPerSource`; since v0.17.0, before 8 whatever the flag): with the default of 5, one host associates 4 clients at once and its fifth is refused with AARE rejected-transient, while a client from another address is still served. To serve N clients from one host at once, set `--max-connections` to N+1 (N up to 8). The server is a test IED, and the share stays at go-mms's default.
 - go-mms bounds each association: 32 open files, 256 named variable lists (4,096 per server, 1,000 members each), and a write to a client that stops reading ends its association after 10 s.
 
 ## Requirements
