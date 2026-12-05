@@ -329,16 +329,20 @@ type PublishConfig struct {
 	Output   Output
 }
 
-// PublishResult summarises a publish run.
+// PublishResult summarises a publish run. The publisher sends its frames
+// on a goroutine of its own: a frame the transport rejected is counted in
+// SendErrors, one that found the send queue full in SendDropped.
 type PublishResult struct {
-	Event   string `json:"event"`
-	GocbRef string `json:"gocb_ref"`
-	AppID   string `json:"app_id"`
-	Dst     string `json:"dst"`
-	Test    bool   `json:"test"`
-	StNum   uint32 `json:"st_num"`
-	SqNum   uint32 `json:"sq_num"`
-	Sent    uint64 `json:"sent"`
+	Event       string `json:"event"`
+	GocbRef     string `json:"gocb_ref"`
+	AppID       string `json:"app_id"`
+	Dst         string `json:"dst"`
+	Test        bool   `json:"test"`
+	StNum       uint32 `json:"st_num"`
+	SqNum       uint32 `json:"sq_num"`
+	Sent        uint64 `json:"sent"`
+	SendErrors  uint64 `json:"send_errors"`
+	SendDropped uint64 `json:"send_dropped"`
 }
 
 // Publish runs a GOOSE publisher: the initial state, Changes further state
@@ -370,7 +374,8 @@ func Publish(ctx context.Context, cfg PublishConfig) (PublishResult, error) {
 	go func() { runErr <- pub.Run(runCtx) }()
 
 	// wait blocks for d (forever when negative), returning early when ctx
-	// is done or the publisher stops on its own (transport failure).
+	// is done or the publisher stops on its own. A frame the transport
+	// rejects does not stop it: it is counted in SendErrors.
 	wait := func(d time.Duration) error {
 		var timeout <-chan time.Time
 		if d >= 0 {
@@ -410,9 +415,10 @@ func Publish(ctx context.Context, cfg PublishConfig) (PublishResult, error) {
 	cancel()
 	st := pub.State()
 	res.StNum, res.SqNum, res.Sent = st.StNum, st.SqNum, st.Sent
+	res.SendErrors, res.SendDropped = st.SendErrors, st.SendDropped
 	cfg.Output.emit(func(w io.Writer) {
-		_, _ = fmt.Fprintf(w, "Published %s (appid %s -> %s, test=%t): stNum=%d sqNum=%d frames=%d\n",
-			res.GocbRef, res.AppID, res.Dst, res.Test, res.StNum, res.SqNum, res.Sent)
+		_, _ = fmt.Fprintf(w, "Published %s (appid %s -> %s, test=%t): stNum=%d sqNum=%d frames=%d send-errors=%d send-dropped=%d\n",
+			res.GocbRef, res.AppID, res.Dst, res.Test, res.StNum, res.SqNum, res.Sent, res.SendErrors, res.SendDropped)
 	}, res)
 	if errors.Is(stopErr, context.Canceled) || errors.Is(stopErr, context.DeadlineExceeded) {
 		stopErr = nil // operator stop is the normal end of a publish run

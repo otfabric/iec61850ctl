@@ -493,8 +493,14 @@ func TestPublishErrors(t *testing.T) {
 	}
 	pc := publisherConfig(t, "gcbBool")
 	_ = pubPort.Close()
-	_, err := Publish(context.Background(), PublishConfig{Transport: pubPort, Publisher: pc, Changes: 1, Duration: time.Second, Output: Output{Out: &syncBuf{}}})
-	if err == nil {
-		t.Fatal("closed transport accepted")
+	// The publisher sends on a goroutine of its own: a frame the transport
+	// rejects is counted and reported, and the run goes on.
+	var text syncBuf
+	res, err := Publish(context.Background(), PublishConfig{Transport: pubPort, Publisher: pc, Changes: 1, Interval: time.Millisecond, Duration: 50 * time.Millisecond, Output: Output{Out: &text}})
+	if err != nil || res.SendErrors == 0 || res.Sent != 0 {
+		t.Fatalf("closed transport: res=%+v err=%v", res, err)
+	}
+	if !strings.Contains(text.String(), "send-errors=") {
+		t.Fatal(text.String())
 	}
 }

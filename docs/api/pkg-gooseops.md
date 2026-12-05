@@ -215,18 +215,20 @@ PublishConfig configures Publish.
 
 ```go
 type PublishResult struct {
-	Event   string `json:"event"`
-	GocbRef string `json:"gocb_ref"`
-	AppID   string `json:"app_id"`
-	Dst     string `json:"dst"`
-	Test    bool   `json:"test"`
-	StNum   uint32 `json:"st_num"`
-	SqNum   uint32 `json:"sq_num"`
-	Sent    uint64 `json:"sent"`
+	Event       string `json:"event"`
+	GocbRef     string `json:"gocb_ref"`
+	AppID       string `json:"app_id"`
+	Dst         string `json:"dst"`
+	Test        bool   `json:"test"`
+	StNum       uint32 `json:"st_num"`
+	SqNum       uint32 `json:"sq_num"`
+	Sent        uint64 `json:"sent"`
+	SendErrors  uint64 `json:"send_errors"`
+	SendDropped uint64 `json:"send_dropped"`
 }
 ```
 
-PublishResult summarises a publish run.
+PublishResult summarises a publish run. The publisher sends its frames on a goroutine of its own: a frame the transport rejected is counted in SendErrors, one that found the send queue full in SendDropped.
 
 #### func Publish
 

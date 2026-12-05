@@ -303,14 +303,16 @@ Structures cannot be set from text.
 
 Retransmissions follow IEC 61850-8-1 Annex C: MinTime first, doubling up to
 the MaxTime heartbeat. Both times come from the SCL GSE address. The run ends
-on Ctrl+C or after `--duration`, and the summary shows the final stNum, sqNum
-and the number of frames sent. Here the initial state (stNum 1) is followed
+on Ctrl+C or after `--duration`, and the summary shows the final stNum, sqNum,
+the number of frames sent, the frames the interface rejected (`send-errors`)
+and those dropped because the publisher's send queue was full
+(`send-dropped`). A rejected frame does not stop the run. Here the initial state (stNum 1) is followed
 by two state changes:
 
 ```console
 $ iec61850ctl goose publish --iface eth0 --scl pkg/gooseops/testdata/interop-goose.cid --gocb gcbBool --yes --value 0=true --changes 2 --interval 500ms --duration 2s
 Publishing InteropIEDInteropLD/LLN0$GO$gcbBool on eth0 -> 01:0c:cd:01:00:02 appid 0x1002 test=true (Ctrl+C to stop)
-Published InteropIEDInteropLD/LLN0$GO$gcbBool (appid 0x1002 -> 01:0c:cd:01:00:02, test=true): stNum=3 sqNum=7 frames=20
+Published InteropIEDInteropLD/LLN0$GO$gcbBool (appid 0x1002 -> 01:0c:cd:01:00:02, test=true): stNum=3 sqNum=7 frames=20 send-errors=0 send-dropped=0
 ```
 
 ```sh
@@ -325,7 +327,7 @@ iec61850ctl goose publish --iface eth0 --scl device.cid --gocb gcb1 --yes \
 $ iec61850ctl goose publish --iface eth0 --scl pkg/gooseops/testdata/interop-goose.cid --gocb gcbBool --yes --test=false --live --duration 1s --format jsonl
 WARNING: publishing LIVE GOOSE (test=false) on eth0
 Publishing InteropIEDInteropLD/LLN0$GO$gcbBool on eth0 -> 01:0c:cd:01:00:02 appid 0x1002 test=false (Ctrl+C to stop)
-{"event":"summary","gocb_ref":"InteropIEDInteropLD/LLN0$GO$gcbBool","app_id":"0x1002","dst":"01:0c:cd:01:00:02","test":false,"st_num":1,"sq_num":6,"sent":7}
+{"event":"summary","gocb_ref":"InteropIEDInteropLD/LLN0$GO$gcbBool","app_id":"0x1002","dst":"01:0c:cd:01:00:02","test":false,"st_num":1,"sq_num":6,"sent":7,"send_errors":0,"send_dropped":0}
 ```
 
 ## goose gocb get / set
