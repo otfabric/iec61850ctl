@@ -1,5 +1,36 @@
 # iec61850ctl Releases
 
+## v0.16.0
+
+**Date:** 2026-12-05
+**Previous release:** v0.15.0
+
+Built on go-iec61850 v1.34.1 (was v1.33.0) and go-mms v1.24.0 (was v1.23.0). A minor release: `http` ends its device association when the device leaves a request unanswered (see Breaking). No command, flag or output format is added or changed.
+
+### Security
+
+- GHSA-m4g8-52pf-mmqp (go-iec61850 v1.34.1): a GOOSE subscriber delivered an earlier state as a new state after a later one, from late or held-back frames. `goose subscribe` now reports such a frame as `out-of-order` instead of a new `state` or a `restart`.
+
+### Breaking
+
+- **`http`: a device request left unanswered ends the association.** A device request that times out (`--timeout`, 10 s by default) still holds its place on the association until the device answers it. If the device has not answered it 30 s later, the association now ends (go-mms v1.24.0, through go-iec61850 v1.34.0), and every later API request fails with `504 timeout`, its message naming the request left unanswered. `http` keeps one association and does not reconnect: restart it. Before, the association stayed up with the request outstanding, and later requests could wait behind it. The other client commands make one association per run, which ends with the command; one that runs longer than 30 s after a timed-out request can see its later requests fail the same way.
+
+### Changed
+
+- `goose subscribe`: a frame whose stNum went back is a `restart` only when its T is after that of the last state; with an older or equal T it is `out-of-order` and not printed as a new state (go-iec61850 v1.34.1; docs/GOOSE.md).
+- `goose publish` and `serve` with GOOSE: the T of each new state is after that of the state before, also when two state changes sample the time at once (go-iec61850 v1.34.1).
+- go-iec61850 v1.34.0 refuses a negative MMS association, write or handshake timeout, and a negative abandoned-request timeout, before it serves or dials. iec61850ctl sets none of them, so no command is affected.
+
+### Documentation
+
+- docs/HTTP.md: the association ending after an unanswered request. docs/GOOSE.md: when a lower stNum is a `restart`.
+
+### Testing
+
+- The test suite passes against go-iec61850 v1.34.1 and go-mms v1.24.0.
+
+---
+
 ## v0.15.0
 
 **Date:** 2026-12-05

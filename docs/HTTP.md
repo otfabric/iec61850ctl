@@ -36,6 +36,14 @@ device model and read values through it.
 Server timeouts: read 15 s, write 15 s, idle 60 s. Each device request is
 also bounded by the global `--timeout`.
 
+A device request that times out still holds its place on the association
+until the device answers it. If the device has not answered it 30 s
+later, the association ends (go-iec61850 v1.34.0, go-mms v1.24.0), and
+every later request fails with `504 timeout`, its message naming the
+request left unanswered: the server does not reconnect, so restart it. Before v0.16.0 the association stayed up
+with the unanswered request outstanding, and later requests could wait
+behind it.
+
 ## Endpoints
 
 Responses are JSON. Every endpoint accepts only the method listed; any
