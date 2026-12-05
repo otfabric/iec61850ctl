@@ -1,5 +1,34 @@
 # iec61850ctl Releases
 
+## v0.15.0
+
+**Date:** 2026-12-05
+**Previous release:** v0.14.7
+
+Built on go-iec61850 v1.33.0 (was v1.31.0) and go-mms v1.23.0 (was v1.18.0). `goose publish` reports the frames the interface rejected instead of failing on them.
+
+### Security
+
+The library releases between them fix these advisories in code that `iec61850ctl serve` runs:
+
+- GHSA-f328-r55q-834q (go-iec61850 v1.32.0): GOOSE publication still held changes of a GoCB's data set while it called application code (`serve` with GOOSE enabled).
+- GHSA-933x-v2w2-8wqf (go-mms v1.20.0): application logging and security events held handshake places and association slots that other peers need.
+- GHSA-xw5f-m965-5xg8 (go-mms v1.22.0): by default one unauthenticated source could hold every association slot and keep other clients out. `serve` keeps go-mms's default of 8 associations per source (see Changed).
+
+### Changed
+
+- **`goose publish`: send errors are counted, not fatal.** go-iec61850 v1.32.0 queues the publisher's frames for a send goroutine of the publisher, so `Publish` no longer returns the interface's send error. The summary now shows `send-errors` (frames the interface rejected) and `send-dropped` (frames dropped because the publisher's send queue was full), in text and in JSON (`send_errors`, `send_dropped`), and a rejected frame no longer ends the run with an error. Before, a send error of the initial state or of a state change ended the run with exit code 1.
+- `serve` (`server start`): go-mms v1.22.0 lets one client address (an IPv6 client: its /64) hold at most 8 associations at once; the next association from that address is refused with AARE rejected-transient. It matters only with `--max-connections` above 8 and more than 8 clients from one host; the server keeps go-mms's default (docs/SERVER.md, Limits).
+- `serve`: the server's log lines are written by a log goroutine of the server (go-iec61850 v1.32.0); the server's `Close` waits for them (at most 5 seconds), so nothing is lost when the command ends. Its `SecurityEvents`, `OnConnect` and `OnDisconnect` are not set by the command.
+- Client commands: a control (`control operate`, `select`, `cancel`) takes the LastApplError of a refused control and the CommandTermination from go-mms report watches (go-iec61850 v1.33.0); the results printed are unchanged.
+
+### Testing
+
+- `TestPublishErrors` (pkg/gooseops): with a closed transport, the run ends without an error and counts the rejected frames in `send_errors`; the text summary shows them.
+- The test suite passes against go-iec61850 v1.33.0 and go-mms v1.23.0.
+
+---
+
 ## v0.14.7
 
 **Date:** 2026-12-04

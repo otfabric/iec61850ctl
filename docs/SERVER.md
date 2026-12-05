@@ -185,6 +185,7 @@ publish` or `sv publish` (see [GOOSE.md](GOOSE.md) and [SV.md](SV.md)).
 - A client write of a non-zero IntgPd below 100 ms to a BRCB, URCB or LCB is answered with object-value-invalid. IntgPd 0 is accepted; the periods in the SCL file are not checked.
 - An SCL file larger than 1 GiB, nested deeper than 1024 elements, with more than 64 type references on one path (DOType, SDO DOType, DAType) or with more than 33,554,432 expanded DO, SDO, DA and BDA instances is refused at start.
 - NumOfSG, LActTm and ResvTms of an SGCB are read-only: a write gets object-access-denied.
+- One client address (an IPv6 client: its /64) holds at most 8 associations at once (go-mms v1.22.0, `MaxAssociationsPerSource`); the next association from that address is refused with AARE rejected-transient. It matters only with `--max-connections` above 8, when more than 8 clients connect from one host: the server is a test IED, and the share stays at go-mms's default.
 - go-mms bounds each association: 32 open files, 256 named variable lists (4,096 per server, 1,000 members each), and a write to a client that stops reading ends its association after 10 s.
 
 ## Requirements
