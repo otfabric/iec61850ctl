@@ -168,7 +168,7 @@ type RunConfig struct {
 	InstanceDomainNames bool
 	Host                string       // bind address (e.g. "0.0.0.0")
 	Port                int          // MMS port; 0 binds an ephemeral port (see Running.Addr)
-	MaxConnections      int          // MMS connections served at once (go-iec61850 ServerOptions.MaxConnections; one beyond is closed at once); 0 or less means 5
+	MaxConnections      int          // MMS connections served at once (go-iec61850 ServerOptions.MaxConnections; one beyond is closed at once); 0 or less means 5; above 65535 is refused
 	ReadyJSON           bool         // emit one JSON readiness event on Stdout after bind
 	FixtureID           string       // optional fixture identifier for readiness JSON
 	Version             string       // build/version metadata for readiness JSON

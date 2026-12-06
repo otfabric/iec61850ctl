@@ -1,5 +1,32 @@
 # iec61850ctl Releases
 
+## v0.18.0
+
+**Date:** 2026-12-06
+**Previous release:** v0.17.0
+
+Built on go-iec61850 v1.35.0 (was v1.34.1); go-mms stays at v1.25.0. A minor release: `server start` refuses a `--max-connections` above 65535 (see Breaking). No command, flag or output format is added.
+
+### Breaking
+
+- **`server start --max-connections` is at most 65535.** Before: any value was taken. Now: a value above 65535 is refused at start with exit `2`, and the message names the flag and its range (go-iec61850 v1.35.0 refuses an association bound above 65535). Who notices: scripts that pass a larger value. Migration: a value from 1 to 65535; `0` or less still means 5.
+
+### Changed
+
+- go-iec61850 v1.35.0 checks the MMS server options when the server is created, with `--max-connections` as the association bound. `server start` sets no other MMS server option, so it associates clients as in v0.17.0 (docs/SERVER.md, Limits).
+- go-iec61850 v1.35.0 bounds an `Authorizer` decision by `MMS.AuthorizeTimeout` (5 s by default). iec61850ctl sets no `Authorizer`, so no command changes.
+
+### Documentation
+
+- docs/SERVER.md, SECURITY.md (bounds) and docs/commands.md: `--max-connections` is at most 65535. TESTING.md: the new tests. docs/api regenerated (`RunConfig.MaxConnections`).
+
+### Testing
+
+- `TestStartErrors` and `TestServerStartMaxConnectionsRange`: a `RunConfig.MaxConnections` or `--max-connections` of 65536 is refused with exit `2`, the flag's message naming its range; `TestStartMaxConnectionsLimit`: 65535 starts.
+- The test suite passes against go-iec61850 v1.35.0 and go-mms v1.25.0.
+
+---
+
 ## v0.17.0
 
 **Date:** 2026-12-06

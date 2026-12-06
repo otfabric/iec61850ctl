@@ -32,7 +32,7 @@ The CLI tests in `cmd` run the command tree in-process (`runCLI` in `cmd/harness
 | HTTP request body, `ln_pattern` length, bulk mappings | `internal/transport/http`: `TestFindBodyLimit`, `TestFindPatternLimit`, `TestBulkMappingsLimit` |
 | `get file` buffered file size | `cmd`: `TestGetFileMemoryBound` |
 | Per-request timeout inside a download and a subscription | `cmd`: `TestChaosSilentPeerEachRequest`; `pkg/stack/client`: `TestNewConnectionBoundsEachMMSRequest`; `cmd`: `TestRequestTimeoutPrecedence` |
-| `server start --max-connections` | `pkg/stack/server`: `TestMaxConnections`; `cmd`: `TestServerStartMaxConnections` |
+| `server start --max-connections` | `pkg/stack/server`: `TestMaxConnections`, `TestStartMaxConnectionsLimit`; `cmd`: `TestServerStartMaxConnections`, `TestServerStartMaxConnectionsRange` |
 | Cleanup after a failed select or operate | `pkg/service`: `TestControllerCleanupAfterContextEnd`, `TestControllerCleanupBounded` |
 
 ## Lifecycle matrix

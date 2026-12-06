@@ -466,7 +466,7 @@ Start IEC 61850 MMS server from SCL file.
 | `--fixture-id` | string | optional fixture identifier included in readiness JSON |
 | `--host` | string | bind address (default "0.0.0.0") |
 | `--instance-domain-names` | bool | name each MMS domain by its LDevice@inst alone (InteropLD), as iec61850ctl before v0.9.0, instead of the IEC 61850-8-1 name (ldName, else IED name + inst: InteropIEDInteropLD) |
-| `--max-connections` | int | MMS connections served at once; a connection beyond it is closed at once (0 or less = 5) (default 5) |
+| `--max-connections` | int | MMS connections served at once, at most 65535; a connection beyond it is closed at once (0 or less = 5) (default 5) |
 | `--port` (`-p`) | int | MMS port (0 = ephemeral; the bound address is printed and included in --ready-json) (default 102) |
 | `--ready-json` | bool | emit one JSON readiness event on stdout after bind |
 | `--scl` | string | path to SCL/CID/ICD file (required) |

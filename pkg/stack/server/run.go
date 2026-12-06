@@ -19,6 +19,7 @@ import (
 	"github.com/otfabric/go-iec61850/goose"
 	"github.com/otfabric/go-iec61850/scl"
 	"github.com/otfabric/go-iec61850/sv"
+	"github.com/otfabric/go-mms"
 	"github.com/otfabric/go-mms/transport/iso"
 
 	"github.com/otfabric/iec61850ctl/pkg/errs"
@@ -41,7 +42,7 @@ type RunConfig struct {
 	InstanceDomainNames bool
 	Host                string       // bind address (e.g. "0.0.0.0")
 	Port                int          // MMS port; 0 binds an ephemeral port (see Running.Addr)
-	MaxConnections      int          // MMS connections served at once (go-iec61850 ServerOptions.MaxConnections; one beyond is closed at once); 0 or less means 5
+	MaxConnections      int          // MMS connections served at once (go-iec61850 ServerOptions.MaxConnections; one beyond is closed at once); 0 or less means 5; above 65535 is refused
 	ReadyJSON           bool         // emit one JSON readiness event on Stdout after bind
 	FixtureID           string       // optional fixture identifier for readiness JSON
 	Version             string       // build/version metadata for readiness JSON
@@ -106,6 +107,9 @@ func Start(ctx context.Context, cfg RunConfig) (*Running, error) {
 	}
 	if cfg.Port < 0 || cfg.Port > 65535 {
 		return nil, errs.Invalidf("port %d out of range 0..65535", cfg.Port)
+	}
+	if cfg.MaxConnections > mms.MaxAssociationsLimit {
+		return nil, errs.Invalidf("max connections %d out of range 1..%d (0 or less means 5)", cfg.MaxConnections, mms.MaxAssociationsLimit)
 	}
 	if cfg.MaxConnections <= 0 {
 		cfg.MaxConnections = 5
