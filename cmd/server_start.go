@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/otfabric/go-mms"
+
 	"github.com/otfabric/iec61850ctl/pkg/errs"
 
 	"github.com/otfabric/iec61850ctl/pkg/stack/server"
@@ -40,7 +42,7 @@ func init() {
 	serverStartCmd.Flags().StringVar(&serverStartValues, "values", "", "path to serialized IED JSON (leaf values applied before start)")
 	serverStartCmd.Flags().StringVar(&serverStartHost, "host", "0.0.0.0", "bind address")
 	serverStartCmd.Flags().IntVarP(&serverStartPort, "port", "p", 102, "MMS port (0 = ephemeral; the bound address is printed and included in --ready-json)")
-	serverStartCmd.Flags().IntVar(&serverStartMaxConn, "max-connections", 5, "MMS connections served at once; a connection beyond it is closed at once (0 or less = 5)")
+	serverStartCmd.Flags().IntVar(&serverStartMaxConn, "max-connections", 5, "MMS connections served at once, at most 65535; a connection beyond it is closed at once (0 or less = 5)")
 	serverStartCmd.Flags().BoolVar(&serverStartReadyJSON, "ready-json", false, "emit one JSON readiness event on stdout after bind")
 	serverStartCmd.Flags().StringVar(&serverStartFixtureID, "fixture-id", "", "optional fixture identifier included in readiness JSON")
 	serverStartCmd.Flags().StringVar(&serverStartFilesDir, "files-dir", "", "directory served read-only over MMS file services (list files / get file)")
@@ -55,6 +57,9 @@ func runServerStart(cmd *cobra.Command, args []string) error {
 	}
 	if serverStartPort < 0 || serverStartPort > 65535 {
 		return errs.Invalidf("--port %d out of range 0..65535 (0 = ephemeral)", serverStartPort)
+	}
+	if serverStartMaxConn > mms.MaxAssociationsLimit {
+		return errs.Invalidf("--max-connections %d out of range 1..%d (0 or less = 5)", serverStartMaxConn, mms.MaxAssociationsLimit)
 	}
 
 	ver := strings.TrimSpace(buildMeta.commit)

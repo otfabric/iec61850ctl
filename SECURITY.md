@@ -59,7 +59,7 @@ Each input that comes from a file, a request or a device is bounded. The bounds 
 | File held in memory by `get file` | 256 MiB (268,435,456 bytes) | the download stops after 256 MiB, nothing is written to stdout or `--output`: exit `10` |
 | Each MMS request, also each one inside `get file`, `list files`, `get journal` and `subscribe report` | `--timeout` (default 10s; without the flag 60s for `get file`, 30s for the other three) | the command stops: exit `5` |
 | Cancel and LastApplError read after a failed select or operate | 2 s each | the step is reported as failed in `cleanup` / left out |
-| `server start` MMS connections at once | `--max-connections` (default 5) | the connection is closed at once, before the association |
+| `server start` MMS connections at once | `--max-connections` (default 5, at most 65535; a larger value is refused at start: exit `2`) | the connection is closed at once, before the association |
 | `server start --values` UTC time milliseconds, time quality, bit string number | 0..65535, 0..255, 0..65535 | the file is refused: exit `3` |
 
 ### Text from devices and frames

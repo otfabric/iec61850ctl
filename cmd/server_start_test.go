@@ -104,3 +104,14 @@ func TestServerStartMaxConnections(t *testing.T) {
 		t.Fatal("server start did not stop on cancel")
 	}
 }
+
+// TestServerStartMaxConnectionsRange: --max-connections above 65535 is a
+// usage error naming the flag and its range, before the SCL is loaded.
+func TestServerStartMaxConnectionsRange(t *testing.T) {
+	r := runCLI(t, "server", "start", "--scl", fixture("interop.icd"), "--host", "127.0.0.1", "--port", "0",
+		"--max-connections", "65536")
+	expectCode(t, r, errs.ExitUsage)
+	if !strings.Contains(r.stderr, "--max-connections 65536 out of range 1..65535") {
+		t.Fatalf("stderr %q does not name the flag and its range", r.stderr)
+	}
+}

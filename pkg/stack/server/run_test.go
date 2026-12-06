@@ -109,6 +109,7 @@ func TestStartErrors(t *testing.T) {
 	}{
 		{"bad port", RunConfig{SclPath: interopICD(t), Port: -1}, errs.ExitUsage},
 		{"port too large", RunConfig{SclPath: interopICD(t), Port: 70000}, errs.ExitUsage},
+		{"max connections too large", RunConfig{SclPath: interopICD(t), Host: "127.0.0.1", MaxConnections: 65536}, errs.ExitUsage},
 		{"missing scl", RunConfig{SclPath: "/nonexistent.icd"}, errs.ExitNotFound},
 		{"unknown ied", RunConfig{SclPath: interopICD(t), IEDName: "Nope"}, errs.ExitNotFound},
 		{"missing values", RunConfig{SclPath: interopICD(t), Host: "127.0.0.1", ValuesPath: "/nonexistent.json"}, errs.ExitNotFound},
@@ -128,6 +129,18 @@ func TestStartErrors(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestStartMaxConnectionsLimit: 65535 (go-mms MaxAssociationsLimit) is the
+// largest MaxConnections; it starts, one more is refused before the model is
+// loaded (TestStartErrors).
+func TestStartMaxConnectionsLimit(t *testing.T) {
+	t.Parallel()
+	r, err := Start(context.Background(), RunConfig{SclPath: interopICD(t), Host: "127.0.0.1", MaxConnections: 65535})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Close()
 }
 
 func TestStartBadValuesJSON(t *testing.T) {

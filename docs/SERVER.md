@@ -30,7 +30,7 @@ Stop with Ctrl+C.
 | `--files-dir` | Directory served read-only over MMS file services (`list files`, `get file`); not recursive, delete/rename are denied |
 | `--instance-domain-names` | Name each MMS domain by its LDevice@inst alone (`InteropLD`), as before v0.9.0. Off by default: domains follow IEC 61850-8-1, LDevice@ldName if set, else the IED name followed by the LD inst (`InteropIEDInteropLD`), like other IEC 61850 servers; GoCB, dataset and SVCB references use the same domain. `--values` files keyed by LD inst still apply |
 | `--allow-readonly-fc-writes` | Accept client writes to status and measured values (FC `ST`, `MX`, `SG`, `SR`, `OR`, `EX`). Off by default: IEC 61850-7-2 makes them read-only to clients, and the server answers such a write with object-access-denied. For simulators and test fixtures only |
-| `--max-connections` | MMS connections served at once (default `5`; `0` or less also means 5). A connection beyond it is closed at once, before the association. Above 1, one host associates at most one fewer at once, and at most 8 (see [Limits](#limits)). Before v0.14.0 the flag was not applied and the server served up to 1024 connections |
+| `--max-connections` | MMS connections served at once (default `5`; `0` or less also means 5), at most `65535`: a larger value is refused at start with exit `2` (since v0.18.0). A connection beyond it is closed at once, before the association. Above 1, one host associates at most one fewer at once, and at most 8 (see [Limits](#limits)). Before v0.14.0 the flag was not applied and the server served up to 1024 connections |
 | `--ready-json` | After bind, emit one readiness JSON line on **stdout** |
 | `--fixture-id` | Fixture revision string included in the readiness event (e.g. `iec61850-v3`) |
 
