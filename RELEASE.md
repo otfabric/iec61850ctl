@@ -1,5 +1,19 @@
 # iec61850ctl Releases
 
+## v0.18.1
+
+**Date:** 2026-12-09
+**Previous release:** v0.18.0
+
+Built on go-iec61850 v1.36.0 (was v1.35.0) and go-mms v1.26.0 (was v1.25.0). No command, flag or output format changes.
+
+### Changed
+
+- go-mms v1.26.0 bounds the server's wait for a transport's `Close` and makes `Server.Shutdown` return by its bound. `server start` stops by cancelling its context and serves go-mms `iso` connections, whose `Close` returns at once, so what it does when stopped is unchanged.
+- `version` lists `go-iec61850 1.36.0` and `go-mms 1.26.0`.
+
+---
+
 ## v0.18.0
 
 **Date:** 2026-12-06
