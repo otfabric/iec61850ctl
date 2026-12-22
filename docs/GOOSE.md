@@ -186,9 +186,9 @@ Supervision runs per stream and is modelled on the LGOS logical node. It emits t
 | Event | Meaning |
 |-------|---------|
 | `state` / `message` | a valid frame; `state` when stNum advanced |
-| `timeout` | no frame within timeAllowedToLive |
+| `timeout` | no accepted frame within timeAllowedToLive; `out-of-order` frames do not count (since v0.19.0) |
 | `stnum-gap` / `sqnum-gap` | missed states or retransmissions |
-| `duplicate` / `out-of-order` / `restart` | sequence anomalies; a lower stNum is a `restart` only when its T is after that of the last state, else `out-of-order` (since v0.16.0) |
+| `duplicate` / `out-of-order` / `restart` | sequence anomalies; a lower stNum is a `restart` only when its T is after that of the last state, else `out-of-order` (since v0.16.0). After a `timeout` it is a `restart` whatever its T (since v0.19.0) |
 | `supervision` | the stream status changed |
 
 Each run ends with a summary per stream: status, last stNum/sqNum and counters.
