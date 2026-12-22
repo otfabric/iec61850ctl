@@ -18,12 +18,12 @@ import (
 	"github.com/otfabric/iec61850ctl/pkg/stack/server"
 )
 
-// TestServerStartMaxConnections: server start --max-connections N serves N
-// connections at once and closes connection N+1 before its association.
-// The N connections are held without an association: one source (here
-// 127.0.0.1) associates at most N-1 at once (go-mms v1.25.0).
+// TestServerStartMaxConnections: server start --max-connections N serves one
+// source (here 127.0.0.1) N-1 connections at once and closes its next one
+// before the association (go-iec61850 v1.38.0). The connections are held
+// without an association.
 func TestServerStartMaxConnections(t *testing.T) {
-	const limit = 2
+	const limit, share = 3, 2
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	done := make(chan result, 1)
@@ -56,29 +56,29 @@ func TestServerStartMaxConnections(t *testing.T) {
 		defer dcancel()
 		return iec61850.Dial(dctx, ev.Address, iec61850.DialOptions{})
 	}
-	held := make([]mms.Transport, 0, limit)
+	held := make([]mms.Transport, 0, share)
 	defer func() {
 		for _, h := range held {
 			_ = h.Close()
 		}
 	}()
-	for i := range limit {
+	for i := range share {
 		hctx, hcancel := context.WithTimeout(ctx, 5*time.Second)
 		h, err := iso.DialTCP(hctx, ev.Address)
 		hcancel()
 		if err != nil {
-			t.Fatalf("connection %d of %d: %v", i+1, limit, err)
+			t.Fatalf("connection %d of %d: %v", i+1, share, err)
 		}
 		held = append(held, h)
 	}
-	// Connection N+1 is closed before its association: not refused by it.
+	// The next connection is closed before its association: not refused by it.
 	c, err := dial()
 	if err == nil {
 		_ = c.Close(ctx)
-		t.Fatalf("connection %d associated with --max-connections %d", limit+1, limit)
+		t.Fatalf("connection %d of one source associated with --max-connections %d", share+1, limit)
 	}
 	if _, ok := errors.AsType[*mms.RejectionError](err); ok {
-		t.Fatalf("connection %d: %v, want it closed before its association", limit+1, err)
+		t.Fatalf("connection %d: %v, want it closed before its association", share+1, err)
 	}
 	// Once a connection has closed, the next one associates.
 	_ = held[0].Close()
