@@ -1,5 +1,34 @@
 # iec61850ctl Releases
 
+## v0.20.0
+
+**Date:** 2026-12-22
+**Previous release:** v0.19.0
+
+Built on go-iec61850 v1.38.0 (was v1.37.0) and go-mms v1.28.1 (was v1.27.0). A minor release: `server start` closes a host's connection beyond its share instead of refusing the association (see Breaking). No command, flag or output format is added or changed.
+
+### Breaking
+
+- **`server start`: one host holds fewer connections than `--max-connections`.** Before: only its associations were bounded; with the default of 5 the fifth client of one host was refused with AARE rejected-transient, and connections that never associate could take every place. Now: with `--max-connections` above 1 a host holds at most one connection fewer, and at most 24; a further one is closed at once, before the association. Who notices: scripts that expect the AARE refusal, or that open more connections than that from one host. Migration: set `--max-connections` to one more than the clients of one host (up to 8 associate).
+
+### Fixed
+
+- A command whose connect timed out or was interrupted while it waited for the server's association response could exit with `4` (connection failed). It now always exits with `5` (timeout) or `130` (interrupted), as docs/exitcodes.md says (go-mms v1.28.1; since v0.19.0).
+
+### Changed
+
+- `version` lists `go-iec61850 1.38.0` and `go-mms 1.28.1`.
+
+### Documentation
+
+- docs/SERVER.md, SECURITY.md: the share of one host in `--max-connections`.
+
+### Tests
+
+- `TestMaxConnections` and `TestServerStartMaxConnections`: the connection of one host beyond its share is closed before its association and counted; another host takes the last place.
+
+---
+
 ## v0.19.0
 
 **Date:** 2026-12-22
