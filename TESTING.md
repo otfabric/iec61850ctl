@@ -86,7 +86,7 @@ iec61850ctl holds no lock of its own across any of these: its only locks are the
 | C11 Shutdown while a callback is abandoned | — | `Reporter.Run` and `Subscribe` wait for the callback instead of abandoning it within a bound; `Publish` returns without accounting for the publisher goroutine |
 | C12 No callback configured | — | no allocation test of the report path with `OnReport` unset |
 
-The open rows are the CONC-R01 gap recorded at the policy 1.9 adoption. What iec61850ctl passes into go-iec61850 and go-mms (the slog logger, the control handlers and file provider of `server start`, the GOOSE/SV transports and `OnDecodeError`) is covered by those libraries' own reviews.
+The open rows are the CONC-R01 gap recorded at the policy 1.9 adoption. Policy 1.11 changes none of them: its new rule OBS-R03 (security-event capacity) applies to libraries, and iec61850ctl has no observation queue of its own. What iec61850ctl passes into go-iec61850 and go-mms (the slog logger, the control handlers and file provider of `server start`, the GOOSE/SV transports and `OnDecodeError`) is covered by those libraries' own reviews.
 
 ## Output
 

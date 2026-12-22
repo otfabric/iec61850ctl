@@ -1,5 +1,29 @@
 # iec61850ctl Releases
 
+## v0.19.0
+
+**Date:** 2026-12-22
+**Previous release:** v0.18.1
+
+Built on go-iec61850 v1.37.0 (was v1.36.0) and go-mms v1.27.0 (was v1.26.0). A minor release: `goose subscribe` reports the restart of a publisher differently (see Breaking). No command, flag or output format is added or changed.
+
+### Breaking
+
+- **`goose subscribe`: a stream of which only out-of-order frames arrive times out.** Before: such a frame, for example of a publisher that restarted with a T that is not after its last one, kept the stream's status `ok`, and every further frame was `out-of-order`. Now: the stream reports `timeout` once the timeAllowedToLive of the last accepted frame has passed, and its next frame is a `restart`. Who notices: scripts that read `timeout`, `restart` or `out-of-order` events or counts of such a publisher. Migration: none; a `timeout` followed by a `restart` is that publisher's restart.
+
+### Changed
+
+- `server start`: a control that is still being checked when the server stops does not operate any more, and a Cancel answered positively always ends the operate (go-iec61850 v1.37.0).
+- `goose publish` and `sv publish` wait at the end for the frames already queued, at most 5 s when the network interface blocks (go-iec61850 v1.37.0).
+- `version` lists `go-iec61850 1.37.0` and `go-mms 1.27.0`.
+- The repository moves to otfabric/engineering policy 1.11.
+
+### Documentation
+
+- docs/GOOSE.md: the `timeout` and `restart` events. TESTING.md: policy 1.11.
+
+---
+
 ## v0.18.1
 
 **Date:** 2026-12-09
