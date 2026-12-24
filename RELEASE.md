@@ -1,5 +1,22 @@
 # iec61850ctl Releases
 
+## v0.20.1
+
+**Date:** 2026-12-24
+**Previous release:** v0.20.0
+
+Built on go-iec61850 v1.38.1 (was v1.38.0). A patch release: no command, flag or output format changes.
+
+### Fixed
+
+- `server start` with an SCL file that has several wrong initial values of setting groups logs the same group as ignored every time.
+
+### Changed
+
+- `version` lists `go-iec61850 1.38.1`.
+
+---
+
 ## v0.20.0
 
 **Date:** 2026-12-22
