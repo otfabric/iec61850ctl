@@ -1,5 +1,20 @@
 # iec61850ctl Releases
 
+## v0.20.2
+
+**Date:** 2026-12-26
+**Previous release:** v0.20.1
+
+Built on go-iec61850 v1.39.1 (was v1.38.1) and go-mms v1.28.2 (was v1.28.1). A patch release: no command, flag or output format changes.
+
+### Changed
+
+- go-mms v1.28.2 fixes when `Close` of a client returns while a callback blocks. go-iec61850 v1.39 adds the second form of the APDU length of R-GOOSE and R-SV, which iec61850ctl does not use.
+- `version` lists `go-iec61850 1.39.1` and `go-mms 1.28.2`.
+
+
+---
+
 ## v0.20.1
 
 **Date:** 2026-12-24
